@@ -2,94 +2,130 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=600, initial-scale=1.0">
-    <title>Centroid Visualization</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Means Clustering Visualizer</title>
     <style>
-        body { font-family: sans-serif; background: #f8f8f8; }
-        .container { max-width: 650px; margin: 30px auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px #0001; }
-        canvas { border: 1px solid #aaa; display: block; margin: 20px 0; background: #f0f0ff; }
-        label, input, button { font-size: 1rem; margin-right: 8px; }
-        #plotCentroid { background: #4caf50; color: #fff; }
-        #restart { background: #f44336; color: #fff; }
+        body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 0; }
+        .container { max-width: 700px; margin: 30px auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px #ccc; }
+        canvas { background: #222; display: block; margin: 20px auto; border-radius: 8px; }
+        .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 10px; }
+        label { font-weight: bold; }
+        button, input[type=number] { padding: 6px 12px; font-size: 1rem; border-radius: 4px; border: 1px solid #aaa; }
+        button { background: #007bff; color: #fff; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Centroid Visualization</h1>
-        <label for="numPoints">Select number of random points:</label>
-        <input type="number" id="numPoints" min="1" max="100" value="10">
-        <button id="plotPoints">Plot Points</button>
-        <button id="plotCentroid">Plot Centroid</button>
-        <button id="restart">Restart</button>
+        <h2>K-Means Clustering Visualizer (HTML Only)</h2>
+        <div class="controls">
+            <label for="k">Clusters (k):</label>
+            <input type="number" id="k" min="2" max="6" value="2">
+            <button onclick="setK()">Set k & Place Centroids</button>
+            <button onclick="assignPoints()">Match Points</button>
+            <button onclick="moveCentroids()">Move Centroids</button>
+            <button onclick="resetAll()">Start Over</button>
+        </div>
         <canvas id="canvas" width="600" height="400"></canvas>
     </div>
     <script>
+        // --- Config ---
+        const WIDTH = 600, HEIGHT = 400, POINTS = 30, RADIUS = 7, CENTROID_RADIUS = 13;
+        const COLORS = ["#e74c3c", "#3498db", "#2ecc71", "#f1c40f", "#9b59b6", "#e67e22"];
+        // --- State ---
+        let points = [], centroids = [], assignments = [], k = 2;
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
-        const plotBtn = document.getElementById('plotPoints');
-        const centroidBtn = document.getElementById('plotCentroid');
-        const restartBtn = document.getElementById('restart');
-        const numPointsInput = document.getElementById('numPoints');
 
-        let points = [];
-        let centroid = null;
+        function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+        function randomColor(i) { return COLORS[i % COLORS.length]; }
+        function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
-        function randomPoints(n) {
-            const pts = [];
-            for (let i = 0; i < n; i++) {
-                pts.push({
-                    x: Math.random() * (canvas.width - 40) + 20,
-                    y: Math.random() * (canvas.height - 40) + 20
-                });
+        function randomPoints() {
+            points = [];
+            for (let i = 0; i < POINTS; i++) {
+                points.push({ x: randomInt(30, WIDTH-30), y: randomInt(30, HEIGHT-30) });
             }
-            return pts;
+            assignments = Array(POINTS).fill(-1);
         }
 
-        function drawPoints() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            for (const pt of points) {
+        function randomCentroids() {
+            centroids = [];
+            for (let i = 0; i < k; i++) {
+                centroids.push({ x: randomInt(50, WIDTH-50), y: randomInt(50, HEIGHT-50) });
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, WIDTH, HEIGHT);
+            // Draw points
+            for (let i = 0; i < points.length; i++) {
                 ctx.beginPath();
-                ctx.arc(pt.x, pt.y, 6, 0, 2 * Math.PI);
-                ctx.fillStyle = '#1976d2';
+                ctx.arc(points[i].x, points[i].y, RADIUS, 0, 2 * Math.PI);
+                ctx.fillStyle = assignments[i] === -1 ? '#bbb' : randomColor(assignments[i]);
                 ctx.fill();
-                ctx.strokeStyle = '#0d47a1';
+                ctx.strokeStyle = '#fff';
                 ctx.stroke();
             }
+            // Draw centroids
+            for (let i = 0; i < centroids.length; i++) {
+                ctx.beginPath();
+                ctx.arc(centroids[i].x, centroids[i].y, CENTROID_RADIUS, 0, 2 * Math.PI);
+                ctx.fillStyle = randomColor(i);
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#000';
+                ctx.stroke();
+                ctx.lineWidth = 1;
+            }
         }
 
-        function drawCentroid() {
-            if (!centroid) return;
-            ctx.beginPath();
-            ctx.arc(centroid.x, centroid.y, 12, 0, 2 * Math.PI);
-            ctx.fillStyle = '#ff9800';
-            ctx.fill();
-            ctx.strokeStyle = '#e65100';
-            ctx.stroke();
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillStyle = '#e65100';
-            ctx.fillText('Centroid', centroid.x + 15, centroid.y - 10);
+        function setK() {
+            k = Math.max(2, Math.min(6, parseInt(document.getElementById('k').value)));
+            randomCentroids();
+            assignments = Array(POINTS).fill(-1);
+            draw();
         }
 
-        plotBtn.onclick = () => {
-            const n = parseInt(numPointsInput.value, 10);
-            points = randomPoints(n);
-            centroid = null;
-            drawPoints();
-        };
+        function assignPoints() {
+            for (let i = 0; i < points.length; i++) {
+                let minDist = Infinity, minIdx = -1;
+                for (let j = 0; j < centroids.length; j++) {
+                    let d = dist(points[i], centroids[j]);
+                    if (d < minDist) { minDist = d; minIdx = j; }
+                }
+                assignments[i] = minIdx;
+            }
+            draw();
+        }
 
-        centroidBtn.onclick = () => {
-            if (!points.length) return;
-            const sum = points.reduce((acc, pt) => ({x: acc.x + pt.x, y: acc.y + pt.y}), {x:0, y:0});
-            centroid = { x: sum.x / points.length, y: sum.y / points.length };
-            drawPoints();
-            drawCentroid();
-        };
+        function moveCentroids() {
+            let sums = Array(k).fill(0).map(() => ({ x: 0, y: 0, count: 0 }));
+            for (let i = 0; i < points.length; i++) {
+                let cluster = assignments[i];
+                if (cluster !== -1) {
+                    sums[cluster].x += points[i].x;
+                    sums[cluster].y += points[i].y;
+                    sums[cluster].count++;
+                }
+            }
+            for (let i = 0; i < k; i++) {
+                if (sums[i].count > 0) {
+                    centroids[i].x = sums[i].x / sums[i].count;
+                    centroids[i].y = sums[i].y / sums[i].count;
+                }
+            }
+            draw();
+        }
 
-        restartBtn.onclick = () => {
-            points = [];
-            centroid = null;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        };
+        function resetAll() {
+            randomPoints();
+            randomCentroids();
+            draw();
+        }
+
+        // --- Init ---
+        resetAll();
     </script>
 </body>
 </html>
