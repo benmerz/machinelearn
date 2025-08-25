@@ -5,14 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>K-Means Clustering Visualizer</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 0; }
-        .container { max-width: 700px; margin: 30px auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px #ccc; }
-        canvas { background: #222; display: block; margin: 20px auto; border-radius: 8px; }
-        .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 10px; }
-        label { font-weight: bold; }
-        button, input[type=number] { padding: 6px 12px; font-size: 1rem; border-radius: 4px; border: 1px solid #aaa; }
-        button { background: #007bff; color: #fff; border: none; cursor: pointer; }
-        button:hover { background: #0056b3; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(120deg, #e0eafc 0%, #cfdef3 100%); margin: 0; padding: 0; }
+    .container { max-width: 950px; margin: 40px auto; background: #fff; padding: 32px; border-radius: 18px; box-shadow: 0 4px 24px #bbb; }
+    canvas { background: linear-gradient(135deg, #232526 0%, #414345 100%); display: block; margin: 30px auto; border-radius: 16px; box-shadow: 0 2px 16px #2228; }
+    .controls { display: flex; gap: 16px; justify-content: center; margin-bottom: 18px; }
+    label { font-weight: bold; font-size: 1.1rem; color: #333; }
+    button, input[type=number] { padding: 8px 16px; font-size: 1.1rem; border-radius: 6px; border: 1px solid #aaa; transition: background 0.2s, color 0.2s; }
+    button { background: linear-gradient(90deg, #007bff 60%, #00c6ff 100%); color: #fff; border: none; cursor: pointer; font-weight: bold; box-shadow: 0 2px 8px #007bff33; }
+    button:hover { background: linear-gradient(90deg, #0056b3 60%, #007bff 100%); }
+    h2 { text-align: center; color: #007bff; letter-spacing: 1px; margin-bottom: 18px; }
     </style>
 </head>
 <body>
@@ -26,12 +27,12 @@
             <button onclick="moveCentroids()">Move Centroids</button>
             <button onclick="resetAll()">Start Over</button>
         </div>
-        <canvas id="canvas" width="600" height="400"></canvas>
+    <canvas id="canvas" width="900" height="600"></canvas>
     </div>
     <script>
         // --- Config ---
-        const WIDTH = 600, HEIGHT = 400, POINTS = 30, RADIUS = 7, CENTROID_RADIUS = 13;
-        const COLORS = ["#e74c3c", "#3498db", "#2ecc71", "#f1c40f", "#9b59b6", "#e67e22"];
+    const WIDTH = 900, HEIGHT = 600, POINTS = 36, RADIUS = 10, CENTROID_RADIUS = 18;
+    const COLORS = ["#e74c3c", "#3498db", "#2ecc71", "#f1c40f", "#9b59b6", "#e67e22"];
         // --- State ---
         let points = [], centroids = [], assignments = [], k = 2;
         const canvas = document.getElementById('canvas');
@@ -44,7 +45,7 @@
         function randomPoints() {
             points = [];
             for (let i = 0; i < POINTS; i++) {
-                points.push({ x: randomInt(30, WIDTH-30), y: randomInt(30, HEIGHT-30) });
+                points.push({ x: randomInt(50, WIDTH-50), y: randomInt(50, HEIGHT-50) });
             }
             assignments = Array(POINTS).fill(-1);
         }
@@ -52,19 +53,34 @@
         function randomCentroids() {
             centroids = [];
             for (let i = 0; i < k; i++) {
-                centroids.push({ x: randomInt(50, WIDTH-50), y: randomInt(50, HEIGHT-50) });
+                centroids.push({ x: randomInt(80, WIDTH-80), y: randomInt(80, HEIGHT-80) });
             }
         }
 
         function draw() {
             ctx.clearRect(0, 0, WIDTH, HEIGHT);
+            // Draw lines from centroids to matched points
+            for (let i = 0; i < points.length; i++) {
+                if (assignments[i] !== -1) {
+                    ctx.beginPath();
+                    ctx.moveTo(points[i].x, points[i].y);
+                    ctx.lineTo(centroids[assignments[i]].x, centroids[assignments[i]].y);
+                    ctx.strokeStyle = randomColor(assignments[i]) + '99';
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+                }
+            }
             // Draw points
             for (let i = 0; i < points.length; i++) {
                 ctx.beginPath();
                 ctx.arc(points[i].x, points[i].y, RADIUS, 0, 2 * Math.PI);
                 ctx.fillStyle = assignments[i] === -1 ? '#bbb' : randomColor(assignments[i]);
+                ctx.shadowColor = assignments[i] === -1 ? '#bbb' : randomColor(assignments[i]);
+                ctx.shadowBlur = 10;
                 ctx.fill();
+                ctx.shadowBlur = 0;
                 ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
                 ctx.stroke();
             }
             // Draw centroids
@@ -72,11 +88,22 @@
                 ctx.beginPath();
                 ctx.arc(centroids[i].x, centroids[i].y, CENTROID_RADIUS, 0, 2 * Math.PI);
                 ctx.fillStyle = randomColor(i);
+                ctx.shadowColor = randomColor(i);
+                ctx.shadowBlur = 18;
                 ctx.fill();
-                ctx.lineWidth = 3;
+                ctx.shadowBlur = 0;
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#fff';
+                ctx.stroke();
+                ctx.lineWidth = 2;
                 ctx.strokeStyle = '#000';
                 ctx.stroke();
-                ctx.lineWidth = 1;
+                // Draw centroid label
+                ctx.font = 'bold 18px Arial';
+                ctx.fillStyle = '#fff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String.fromCharCode(65 + i), centroids[i].x, centroids[i].y);
             }
         }
 
